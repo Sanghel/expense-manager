@@ -44,7 +44,11 @@ export const authOptions: NextAuthOptions = {
           .eq('email', user.email)
           .maybeSingle()
 
-        if (error || !data) {
+        if (error) {
+          console.error('❌ Error checking whitelist:', error)
+          return false
+        }
+        if (!data) {
           console.log('❌ Email not in whitelist:', user.email)
           return false
         }

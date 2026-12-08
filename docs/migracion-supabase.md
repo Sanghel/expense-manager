@@ -18,6 +18,7 @@ InsForge cerró su servicio hospedado (diciembre 2026). El backup se exportó co
 2. Nombre `expense-manager`, región cercana (p. ej. `East US`), guarda la contraseña de la base de datos.
 3. Cuando termine de crearse, anota:
    - **Project URL**: Project Settings → Data API (`https://<project-ref>.supabase.co`) → `SUPABASE_URL`.
+     Solo el dominio, **sin** `/rest/v1` al final (el código lo tolera, pero es la forma correcta).
    - **Secret key**: Project Settings → API Keys → _Secret keys_ (`sb_secret_...`) → `SUPABASE_SECRET_KEY`.
      Si solo ves las legacy, usa la `service_role`.
    - **Connection string**: botón **Connect** (arriba) → **Session pooler** (funciona con IPv4) → URI.
@@ -51,8 +52,24 @@ union all select 'accounts', count(*) from accounts;
 -- Esperado según el backup del 2026-12-08: 808 / 5 / 12
 ```
 
+### Si restauraste con la versión anterior del script
+
+Hasta el fix de #625 el script no daba permisos explícitos a `service_role`. Si la app responde
+`permission denied for table …` (en el login se ve como "Email not in whitelist"), ejecuta en el SQL Editor:
+
+```sql
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO service_role;
+NOTIFY pgrst, 'reload schema';
+```
+
 ## 4. Variables de entorno
 
+- Si un valor tiene `$` (p. ej. `GMAIL_TOKEN_ENCRYPTION_KEY`), escríbelo como `\$` en `.env.local`: Next expande
+  `$NOMBRE` como variable y el valor queda distinto al de Vercel.
 - Local: en `.env.local` borra `NEXT_PUBLIC_INSFORGE_URL`, `NEXT_PUBLIC_INSFORGE_ANON_KEY` e
   `INSFORGE_API_KEY`; agrega `SUPABASE_URL` y `SUPABASE_SECRET_KEY`.
 - Vercel (Settings → Environment Variables): lo mismo en Production y Preview; marca la secret como _Sensitive_.

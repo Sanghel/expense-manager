@@ -58,6 +58,19 @@ $$;
 """
 
 
+GRANTS_SERVICE_ROLE = """
+-- Permisos de la secret key (rol service_role) sobre public, hoy y para objetos futuros.
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO service_role;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO service_role;
+
+-- Que la API (PostgREST) vea las tablas y funciones nuevas.
+NOTIFY pgrst, 'reload schema';
+"""
+
+
 def open_dump(path):
     if path.endswith(".gz"):
         return gzip.open(path, "rt", encoding="utf-8")
@@ -140,6 +153,10 @@ def main():
     out.append("\n-- RLS activo en todas las tablas; sin políticas = solo service_role accede.\n")
     for t in tables:
         out.append(f"ALTER TABLE public.{t} ENABLE ROW LEVEL SECURITY;\n")
+
+    # service_role (secret key) necesita permisos explícitos: hay proyectos de Supabase que no
+    # conceden nada por defecto a las tablas nuevas.
+    out.append(GRANTS_SERVICE_ROLE)
 
     # Supabase da EXECUTE a anon/authenticated en funciones nuevas: solo service_role.
     out.append("\n-- Funciones: search_path fijo y ejecución solo para service_role.\n")

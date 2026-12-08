@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import {
   createAccountSchema,
   updateAccountSchema,
@@ -12,7 +12,7 @@ import {
 export async function getAccounts(userId: string) {
   if (!userId) return { success: false, error: 'User ID is required' }
   try {
-    const { data, error } = await insforgeAdmin.database
+    const { data, error } = await supabaseAdmin
       .from('accounts')
       .select('*')
       .eq('user_id', userId)
@@ -28,7 +28,7 @@ export async function getAccounts(userId: string) {
 }
 
 async function clearOtherDefaults(userId: string, exceptId: string | null) {
-  const query = insforgeAdmin.database
+  const query = supabaseAdmin
     .from('accounts')
     .update({ is_default: false })
     .eq('user_id', userId)
@@ -47,7 +47,7 @@ export async function createAccount(userId: string, data: CreateAccountInput) {
     }
 
     // If the user has no accounts yet, auto-mark this one as default.
-    const { count } = await insforgeAdmin.database
+    const { count } = await supabaseAdmin
       .from('accounts')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', userId)
@@ -64,7 +64,7 @@ export async function createAccount(userId: string, data: CreateAccountInput) {
       user_id: userId,
     }
 
-    const { data: account, error } = await insforgeAdmin.database
+    const { data: account, error } = await supabaseAdmin
       .from('accounts')
       .insert([payload])
       .select()
@@ -89,7 +89,7 @@ export async function updateAccount(id: string, userId: string, data: UpdateAcco
       await clearOtherDefaults(userId, id)
     }
 
-    const { data: account, error } = await insforgeAdmin.database
+    const { data: account, error } = await supabaseAdmin
       .from('accounts')
       .update({ ...validated, updated_at: new Date().toISOString() })
       .eq('id', id)
@@ -110,7 +110,7 @@ export async function updateAccount(id: string, userId: string, data: UpdateAcco
 
 export async function deleteAccount(id: string, userId: string) {
   try {
-    const { data: movements } = await insforgeAdmin.database
+    const { data: movements } = await supabaseAdmin
       .from('account_movements')
       .select('id')
       .or(`from_account_id.eq.${id},to_account_id.eq.${id}`)
@@ -120,7 +120,7 @@ export async function deleteAccount(id: string, userId: string) {
       return { success: false, error: 'No se puede eliminar: la cuenta tiene movimientos asociados' }
     }
 
-    const { error } = await insforgeAdmin.database
+    const { error } = await supabaseAdmin
       .from('accounts')
       .delete()
       .eq('id', id)

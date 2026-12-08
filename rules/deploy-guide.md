@@ -1,6 +1,6 @@
 # 02 - GUÍA DE DEPLOY
 
-## 🚀 Deploy en Vercel (Frontend) + InsForge (Backend)
+## 🚀 Deploy en Vercel (Frontend) + Supabase (Base de datos)
 
 Esta guía cubre el proceso completo de deploy del proyecto Expense Manager.
 
@@ -23,9 +23,9 @@ Esta guía cubre el proceso completo de deploy del proyecto Expense Manager.
                │ API Calls
                ▼
 ┌─────────────────────────────────────┐
-│  Backend (InsForge)                  │
-│  PostgreSQL + Auth + Storage         │
-│  URL: [proyecto].insforge.app        │
+│  Base de datos (Supabase)            │
+│  PostgreSQL (solo desde el servidor) │
+│  URL: [project-ref].supabase.co      │
 └─────────────────────────────────────┘
 ```
 
@@ -74,9 +74,9 @@ NEXTAUTH_SECRET=
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 
-# InsForge
-NEXT_PUBLIC_INSFORGE_URL=
-INSFORGE_API_KEY=
+# Supabase
+SUPABASE_URL=
+SUPABASE_SECRET_KEY=
 
 # Claude API
 ANTHROPIC_API_KEY=
@@ -223,17 +223,18 @@ Para cada variable:
 - Value: [tu Client Secret de Google]
 - Environments: ✅ Production, ✅ Preview
 
-**NEXT_PUBLIC_INSFORGE_URL**
+**SUPABASE_URL**
 
-- Key: `NEXT_PUBLIC_INSFORGE_URL`
-- Value: `https://[tu-proyecto].us-east.insforge.app`
+- Key: `SUPABASE_URL`
+- Value: `https://[project-ref].supabase.co`
 - Environments: ✅ Production, ✅ Preview, ✅ Development
 
-**INSFORGE_API_KEY**
+**SUPABASE_SECRET_KEY**
 
-- Key: `INSFORGE_API_KEY`
-- Value: `if_live_xxxxxxxxx`
+- Key: `SUPABASE_SECRET_KEY`
+- Value: `sb_secret_xxxxxxxxx` (o la legacy `service_role`)
 - Environments: ✅ Production, ✅ Preview
+- Marcarla como **Sensitive**
 
 **ANTHROPIC_API_KEY**
 
@@ -444,28 +445,30 @@ vercel logs [función]
 
 ---
 
-## PARTE 9: INSFORGE - CONFIGURACIÓN DE PRODUCCIÓN
+## PARTE 9: SUPABASE - CONFIGURACIÓN DE PRODUCCIÓN
 
-### 9.1. Verificar Backend en Producción
+La migración desde InsForge está en `docs/migracion-supabase.md`.
 
-1. Ve a https://insforge.dev/dashboard
-2. Selecciona tu proyecto
-3. Verifica estado:
-   - Database: Running ✅
-   - Storage: Running ✅
-   - Functions: Running ✅
+### 9.1. Verificar el proyecto
 
-### 9.2. Verificar RLS Policies
+1. Ve a https://supabase.com/dashboard y abre el proyecto
+2. Verifica que el proyecto esté activo (los proyectos Free se pausan tras 7 días sin actividad)
 
-1. En InsForge dashboard
-2. Ve a **"Database"**
-3. Click en cada tabla
-4. Verifica que las RLS policies estén activas
+### 9.2. Verificar RLS
 
-### 9.3. Monitorear Uso
+Todas las tablas de `public` tienen RLS activo **sin políticas**: solo la secret key (servidor) accede.
+No crear políticas para `anon`/`authenticated` salvo que se decida exponer datos al navegador.
+Revisar **Advisors → Security** de vez en cuando.
 
-1. En InsForge dashboard
-2. Ve a **"Usage"**
+### 9.3. Límite de filas por consulta
+
+**Project Settings → Data API → Max rows** debe estar por encima del número de transacciones
+(por defecto 1000; recomendado 100000).
+
+### 9.4. Monitorear Uso
+
+1. En el dashboard de Supabase
+2. Ve a \*\*"Usage"
 3. Verifica:
    - Database size
    - Monthly Active Users (MAU)
@@ -581,11 +584,11 @@ vercel rollback
 - Solución: Verifica que agregaste la URL en Google Cloud Console
 - Verifica que `NEXTAUTH_URL` sea correcta
 
-**Error: Cannot connect to InsForge**
+**Error: Missing env.SUPABASE_URL / permission denied for table**
 
-- Solución: Verifica `NEXT_PUBLIC_INSFORGE_URL`
-- Verifica `INSFORGE_API_KEY`
-- Verifica que InsForge backend esté running
+- Solución: Verifica `SUPABASE_URL`
+- Verifica que `SUPABASE_SECRET_KEY` sea la secret/service_role (no la publishable/anon)
+- Verifica que el proyecto de Supabase no esté pausado
 
 **Error: Build failed**
 
@@ -671,11 +674,12 @@ Configurar `sentry.client.config.js` y `sentry.server.config.js`.
 - [ ] ✅ Redirect URIs actualizados
 - [ ] ✅ Authorized origins actualizados
 
-### InsForge
+### Supabase
 
-- [ ] ✅ Backend running
+- [ ] ✅ Proyecto activo
 - [ ] ✅ Database accessible
-- [ ] ✅ RLS policies activas
+- [ ] ✅ RLS activo en todas las tablas
+- [ ] ✅ Max rows ≥ 100000
 
 ### Verificación
 
@@ -693,9 +697,9 @@ Configurar `sentry.client.config.js` y `sentry.server.config.js`.
 
 - **Vercel Docs**: https://vercel.com/docs
 - **Next.js Deploy**: https://nextjs.org/docs/deployment
-- **InsForge Docs**: https://docs.insforge.dev
+- **Supabase Docs**: https://supabase.com/docs
 - **Vercel Status**: https://www.vercel-status.com
-- **InsForge Status**: https://insforge.status.io
+- **Supabase Status**: https://status.supabase.com
 
 ---
 
@@ -706,7 +710,7 @@ Si llegaste aquí con todos los checkmarks ✅, ¡felicidades! Tu aplicación es
 **URLs Importantes:**
 
 - Frontend: `https://expense-manager.vercel.app`
-- Backend: `https://[proyecto].us-east.insforge.app`
+- Base de datos: `https://[project-ref].supabase.co`
 - GitHub: `https://github.com/[usuario]/expense-manager`
 
 ---

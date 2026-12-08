@@ -1,7 +1,6 @@
 import { NextAuthOptions } from 'next-auth'
 import GoogleProvider from 'next-auth/providers/google'
-import { insforge } from './insforge'
-import { insforgeAdmin } from './insforge-admin'
+import { supabaseAdmin } from './supabase-admin'
 import { encryptToken } from './gmail/tokens'
 
 if (!process.env.GOOGLE_CLIENT_ID) {
@@ -39,7 +38,7 @@ export const authOptions: NextAuthOptions = {
 
       try {
         // Verificar whitelist
-        const { data, error } = await insforge.database
+        const { data, error } = await supabaseAdmin
           .from('whitelist')
           .select('email')
           .eq('email', user.email)
@@ -51,7 +50,7 @@ export const authOptions: NextAuthOptions = {
         }
 
         // Crear o actualizar usuario (insert con fallback a update si ya existe)
-        const { error: insertError } = await insforge.database
+        const { error: insertError } = await supabaseAdmin
           .from('users')
           .insert([
             {
@@ -67,7 +66,7 @@ export const authOptions: NextAuthOptions = {
 
           if (isDuplicate) {
             // El usuario ya existe — actualizar sus datos
-            const { error: updateError } = await insforge.database
+            const { error: updateError } = await supabaseAdmin
               .from('users')
               .update({
                 name: user.name,
@@ -96,7 +95,7 @@ export const authOptions: NextAuthOptions = {
         ) {
           try {
             const encrypted = encryptToken(account.refresh_token)
-            const { error: tokenError } = await insforgeAdmin.database
+            const { error: tokenError } = await supabaseAdmin
               .from('users')
               .update({
                 gmail_refresh_token: encrypted,
@@ -122,7 +121,7 @@ export const authOptions: NextAuthOptions = {
     },
     async session({ session }) {
       if (session.user?.email) {
-        const { data: user } = await insforgeAdmin.database
+        const { data: user } = await supabaseAdmin
           .from('users')
           .select('id')
           .eq('email', session.user.email)

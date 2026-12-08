@@ -1,4 +1,4 @@
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import { updateExchangeRates } from '@/lib/actions/exchangeRates.actions'
 
 export async function runDailyCatchUp(): Promise<void> {
@@ -8,7 +8,7 @@ export async function runDailyCatchUp(): Promise<void> {
 
 async function catchUpExchangeRates(today: string): Promise<void> {
   try {
-    const { count } = await insforgeAdmin.database
+    const { count } = await supabaseAdmin
       .from('exchange_rates')
       .select('*', { count: 'exact', head: true })
       .eq('date', today)

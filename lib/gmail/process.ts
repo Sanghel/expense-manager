@@ -1,4 +1,4 @@
-import { insforgeAdmin } from '../insforge-admin'
+import { supabaseAdmin } from '../supabase-admin'
 import { applyBalanceDelta } from '../utils/balance-updater'
 import { getAccessToken, listMessages, getMessage } from './client'
 import { getParserForSender, type ParsedTransaction } from './parsers'
@@ -51,7 +51,7 @@ interface AccountRow {
 // (last_four) or its linked card number (card_number). Some accounts and cards
 // share the same fund, and bank emails sometimes reference the card number.
 async function findAccountByLastFour(userId: string, lastFour: string): Promise<AccountRow | null> {
-  const { data } = await insforgeAdmin.database
+  const { data } = await supabaseAdmin
     .from('accounts')
     .select('id, currency, last_four, card_number')
     .eq('user_id', userId)
@@ -63,7 +63,7 @@ async function findAccountByLastFour(userId: string, lastFour: string): Promise<
 }
 
 async function alreadyProcessed(messageId: string): Promise<boolean> {
-  const { data } = await insforgeAdmin.database
+  const { data } = await supabaseAdmin
     .from('processed_emails')
     .select('gmail_message_id')
     .eq('gmail_message_id', messageId)
@@ -89,7 +89,7 @@ export async function parseGmailForUser(userId: string): Promise<ParseResult> {
     errorMessages: [],
   }
 
-  const { data: user, error: userError } = await insforgeAdmin.database
+  const { data: user, error: userError } = await supabaseAdmin
     .from('users')
     .select('gmail_refresh_token, gmail_last_synced_at')
     .eq('id', userId)
@@ -140,7 +140,7 @@ export async function parseGmailForUser(userId: string): Promise<ParseResult> {
 // Only called once the parsed items are committed: if the user closes the
 // review without saving, the next sync must list those emails again.
 async function markSynced(userId: string, syncedAt: string): Promise<void> {
-  await insforgeAdmin.database
+  await supabaseAdmin
     .from('users')
     .update({ gmail_last_synced_at: syncedAt })
     .eq('id', userId)
@@ -163,7 +163,7 @@ export async function commitParsedTransactions(
         accountId = account?.id ?? null
       }
 
-      const { data: created, error: insertError } = await insforgeAdmin.database
+      const { data: created, error: insertError } = await supabaseAdmin
         .from('transactions')
         .insert([
           {
@@ -187,7 +187,7 @@ export async function commitParsedTransactions(
       }
 
       if (accountId) {
-        const { data: acc } = await insforgeAdmin.database
+        const { data: acc } = await supabaseAdmin
           .from('accounts')
           .select('currency')
           .eq('id', accountId)
@@ -201,7 +201,7 @@ export async function commitParsedTransactions(
         )
       }
 
-      await insforgeAdmin.database.from('processed_emails').insert([
+      await supabaseAdmin.from('processed_emails').insert([
         {
           gmail_message_id: item.gmailMessageId,
           user_id: userId,
@@ -214,7 +214,7 @@ export async function commitParsedTransactions(
     } catch (err) {
       const m = err instanceof Error ? err.message : String(err)
       result.errors.push(`${item.gmailMessageId}: ${m}`)
-      await insforgeAdmin.database
+      await supabaseAdmin
         .from('processed_emails')
         .insert([{ gmail_message_id: item.gmailMessageId, user_id: userId, outcome: 'error', error_message: m.slice(0, 500) }])
         .then(() => undefined, () => undefined)

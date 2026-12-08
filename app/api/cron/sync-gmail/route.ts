@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import { autoCommitGmailForUser } from '@/lib/gmail/process'
 
 export const dynamic = 'force-dynamic'
@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const { data: users, error } = await insforgeAdmin.database
+    const { data: users, error } = await supabaseAdmin
       .from('users')
       .select('id, email')
       .eq('gmail_sync_enabled', true)

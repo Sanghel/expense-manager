@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import { applyBalanceDelta } from '@/lib/utils/balance-updater'
 import { convertAmount } from '@/lib/utils/exchange'
 import { toNumber } from '@/lib/utils/numbers'
@@ -53,7 +53,7 @@ export async function createSavingsGoal(userId: string, data: CreateSavingsGoalI
     const validated = createSavingsGoalSchema.parse(data)
 
     // Verify user exists
-    const { data: user, error: userError } = await insforgeAdmin.database
+    const { data: user, error: userError } = await supabaseAdmin
       .from('users')
       .select('id')
       .eq('id', userId)
@@ -64,7 +64,7 @@ export async function createSavingsGoal(userId: string, data: CreateSavingsGoalI
       return { success: false, error: 'Usuario no encontrado' }
     }
 
-    const { data: goal, error } = await insforgeAdmin.database
+    const { data: goal, error } = await supabaseAdmin
       .from('savings_goals')
       .insert([{ ...validated, user_id: userId }])
       .select()
@@ -86,7 +86,7 @@ export async function getSavingsGoals(userId: string) {
     return { success: false, error: 'Falta el identificador de usuario' }
   }
   try {
-    const { data, error } = await insforgeAdmin.database
+    const { data, error } = await supabaseAdmin
       .from('savings_goals')
       .select()
       .eq('user_id', userId)
@@ -113,7 +113,7 @@ export async function updateSavingsGoal(id: string, userId: string, data: Update
     // Raising the target must reopen a goal that was previously completed,
     // otherwise "Añadir Fondos" stays disabled forever.
     if (validated.target_amount !== undefined) {
-      const { data: current, error: fetchError } = await insforgeAdmin.database
+      const { data: current, error: fetchError } = await supabaseAdmin
         .from('savings_goals')
         .select('current_amount')
         .eq('id', id)
@@ -124,7 +124,7 @@ export async function updateSavingsGoal(id: string, userId: string, data: Update
       payload.is_completed = toNumber(current?.current_amount) >= validated.target_amount
     }
 
-    const { data: goal, error } = await insforgeAdmin.database
+    const { data: goal, error } = await supabaseAdmin
       .from('savings_goals')
       .update(payload)
       .eq('id', id)
@@ -148,7 +148,7 @@ export async function deleteSavingsGoal(id: string, userId: string) {
     return { success: false, error: 'Falta el identificador de usuario' }
   }
   try {
-    const { error } = await insforgeAdmin.database
+    const { error } = await supabaseAdmin
       .from('savings_goals')
       .delete()
       .eq('id', id)
@@ -186,7 +186,7 @@ export async function addFundsToGoal(id: string, userId: string, data: AddFundsI
   const validated = parsed.data
 
   try {
-    const { data: goalRow, error: fetchError } = await insforgeAdmin.database
+    const { data: goalRow, error: fetchError } = await supabaseAdmin
       .from('savings_goals')
       .select()
       .eq('id', id)
@@ -209,7 +209,7 @@ export async function addFundsToGoal(id: string, userId: string, data: AddFundsI
       }
     }
 
-    const { data: contribution, error: contributionError } = await insforgeAdmin.database
+    const { data: contribution, error: contributionError } = await supabaseAdmin
       .from('savings_contributions')
       .insert({
         goal_id: id,
@@ -236,7 +236,7 @@ export async function addFundsToGoal(id: string, userId: string, data: AddFundsI
       )
       if (balanceError) {
         // Compensate: the contribution row is the only thing written so far.
-        await insforgeAdmin.database
+        await supabaseAdmin
           .from('savings_contributions')
           .delete()
           .eq('id', contribution.id)
@@ -250,7 +250,7 @@ export async function addFundsToGoal(id: string, userId: string, data: AddFundsI
     // progress bar and shows a "Superada" badge instead.
     const newAmount = goal.current_amount + converted.amount
 
-    const { data: updated, error: updateError } = await insforgeAdmin.database
+    const { data: updated, error: updateError } = await supabaseAdmin
       .from('savings_goals')
       .update({ current_amount: newAmount, is_completed: newAmount >= goal.target_amount })
       .eq('id', id)
@@ -268,7 +268,7 @@ export async function addFundsToGoal(id: string, userId: string, data: AddFundsI
           'add'
         )
       }
-      await insforgeAdmin.database
+      await supabaseAdmin
         .from('savings_contributions')
         .delete()
         .eq('id', contribution.id)
@@ -290,7 +290,7 @@ export async function setGoalCompleted(id: string, userId: string, completed: bo
     return { success: false, error: 'Falta el identificador de usuario' }
   }
   try {
-    const { data: goal, error } = await insforgeAdmin.database
+    const { data: goal, error } = await supabaseAdmin
       .from('savings_goals')
       .update({ is_completed: completed })
       .eq('id', id)
@@ -336,7 +336,7 @@ export async function getGoalContributions(userId: string, goalId: string) {
     return { success: false, error: 'Falta el identificador de usuario' }
   }
   try {
-    const { data, error } = await insforgeAdmin.database
+    const { data, error } = await supabaseAdmin
       .from('savings_contributions')
       .select()
       .eq('user_id', userId)
@@ -363,7 +363,7 @@ export async function deleteGoalContribution(userId: string, contributionId: str
     return { success: false, error: 'Falta el identificador de usuario' }
   }
   try {
-    const { data: row, error: fetchError } = await insforgeAdmin.database
+    const { data: row, error: fetchError } = await supabaseAdmin
       .from('savings_contributions')
       .select()
       .eq('id', contributionId)
@@ -375,7 +375,7 @@ export async function deleteGoalContribution(userId: string, contributionId: str
 
     const contribution = normalizeContribution(row)
 
-    const { data: goalRow, error: goalError } = await insforgeAdmin.database
+    const { data: goalRow, error: goalError } = await supabaseAdmin
       .from('savings_goals')
       .select()
       .eq('id', contribution.goal_id)
@@ -388,7 +388,7 @@ export async function deleteGoalContribution(userId: string, contributionId: str
     const goal = normalizeGoal(goalRow)
     const newAmount = Math.max(goal.current_amount - contribution.converted_amount, 0)
 
-    const { error: updateError } = await insforgeAdmin.database
+    const { error: updateError } = await supabaseAdmin
       .from('savings_goals')
       .update({ current_amount: newAmount, is_completed: newAmount >= goal.target_amount })
       .eq('id', goal.id)
@@ -406,7 +406,7 @@ export async function deleteGoalContribution(userId: string, contributionId: str
         'add'
       )
       if (balanceError) {
-        await insforgeAdmin.database
+        await supabaseAdmin
           .from('savings_goals')
           .update({ current_amount: goal.current_amount, is_completed: goal.is_completed })
           .eq('id', goal.id)
@@ -416,7 +416,7 @@ export async function deleteGoalContribution(userId: string, contributionId: str
       }
     }
 
-    const { error: deleteError } = await insforgeAdmin.database
+    const { error: deleteError } = await supabaseAdmin
       .from('savings_contributions')
       .delete()
       .eq('id', contributionId)

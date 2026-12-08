@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import { getAllRatePairs } from '@/lib/actions/exchangeRates.actions'
 import { getCategoryGroups } from '@/lib/actions/categoryGroups.actions'
 import { buildConverter, type RateRow } from '@/lib/utils/currency-converter'
@@ -113,7 +113,7 @@ export async function getBudgets(userId: string) {
     return { success: false, error: 'Falta el identificador de usuario' }
   }
   try {
-    const { data: rows, error: budgetError } = await insforgeAdmin.database
+    const { data: rows, error: budgetError } = await supabaseAdmin
       .from('budgets')
       .select('*, category:categories(*)')
       .eq('user_id', userId)
@@ -144,7 +144,7 @@ export async function getBudgets(userId: string) {
     // Income rows are needed too: a percent_income budget derives its limit
     // from the period's income, so the query can no longer filter by type.
     const [{ data: transactions, error: transError }, ratePairs, groupsResult] = await Promise.all([
-      insforgeAdmin.database
+      supabaseAdmin
         .from('transactions')
         .select('category_id, amount, currency, date, type')
         .eq('user_id', userId)
@@ -238,7 +238,7 @@ export async function createBudget(userId: string, data: CreateBudgetInput) {
   try {
     const validated = createBudgetSchema.parse(data)
 
-    const { data: budget, error } = await insforgeAdmin.database
+    const { data: budget, error } = await supabaseAdmin
       .from('budgets')
       .insert([{ ...validated, user_id: userId }])
       .select()
@@ -268,7 +268,7 @@ export async function updateBudget(
     // the form always submits the complete object on edit anyway.
     const validated = createBudgetSchema.parse(data)
 
-    const { data: budget, error } = await insforgeAdmin.database
+    const { data: budget, error } = await supabaseAdmin
       .from('budgets')
       .update(validated)
       .eq('id', id)
@@ -292,7 +292,7 @@ export async function deleteBudget(id: string, userId: string) {
     return { success: false, error: 'Falta el identificador de usuario' }
   }
   try {
-    const { error } = await insforgeAdmin.database
+    const { error } = await supabaseAdmin
       .from('budgets')
       .delete()
       .eq('id', id)
@@ -332,7 +332,7 @@ export async function getBudgetContext(userId: string, currency: Currency) {
     const to = new Date(now.getFullYear(), now.getMonth(), 0)
 
     const [{ data: transactions, error }, ratePairs] = await Promise.all([
-      insforgeAdmin.database
+      supabaseAdmin
         .from('transactions')
         .select('category_id, amount, currency, type')
         .eq('user_id', userId)

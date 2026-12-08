@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import {
   createCategorySchema,
   updateCategorySchema,
@@ -17,8 +17,8 @@ export async function getCategories(userId: string) {
   try {
     const [{ data: predefined, error: e1 }, { data: userCats, error: e2 }] =
       await Promise.all([
-        insforgeAdmin.database.from('categories').select('*').is('user_id', null).order('name'),
-        insforgeAdmin.database.from('categories').select('*').eq('user_id', userId).order('name'),
+        supabaseAdmin.from('categories').select('*').is('user_id', null).order('name'),
+        supabaseAdmin.from('categories').select('*').eq('user_id', userId).order('name'),
       ])
 
     if (e1) throw e1
@@ -32,7 +32,7 @@ export async function getCategories(userId: string) {
 }
 
 async function checkDuplicateName(userId: string, name: string, excludeId?: string) {
-  const { data } = await insforgeAdmin.database
+  const { data } = await supabaseAdmin
     .from('categories')
     .select('id, name')
     .eq('user_id', userId)
@@ -57,7 +57,7 @@ export async function createCategory(
       return { success: false, error: `Ya existe una categoría con el nombre "${validated.name}"` }
     }
 
-    const { data: category, error } = await insforgeAdmin.database
+    const { data: category, error } = await supabaseAdmin
       .from('categories')
       .insert([{ ...validated, user_id: userId }])
       .select()
@@ -88,7 +88,7 @@ export async function updateCategory(
       }
     }
 
-    const { data: category, error } = await insforgeAdmin.database
+    const { data: category, error } = await supabaseAdmin
       .from('categories')
       .update(validated)
       .eq('id', id)
@@ -108,7 +108,7 @@ export async function updateCategory(
 
 export async function deleteCategory(id: string, userId: string) {
   try {
-    const { data: txCount } = await insforgeAdmin.database
+    const { data: txCount } = await supabaseAdmin
       .from('transactions')
       .select('id')
       .eq('category_id', id)
@@ -119,7 +119,7 @@ export async function deleteCategory(id: string, userId: string) {
       return { success: false, error: 'No se puede eliminar: la categoría tiene transacciones asociadas' }
     }
 
-    const { error } = await insforgeAdmin.database
+    const { error } = await supabaseAdmin
       .from('categories')
       .delete()
       .eq('id', id)

@@ -1,5 +1,5 @@
 import { decryptToken } from './tokens'
-import { insforgeAdmin } from '../insforge-admin'
+import { supabaseAdmin } from '../supabase-admin'
 
 const TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token'
 const GMAIL_API = 'https://gmail.googleapis.com/gmail/v1/users/me'
@@ -17,7 +17,7 @@ export async function getAccessToken(userId: string): Promise<string> {
     return cached.accessToken
   }
 
-  const { data: user, error } = await insforgeAdmin.database
+  const { data: user, error } = await supabaseAdmin
     .from('users')
     .select('gmail_refresh_token')
     .eq('id', userId)

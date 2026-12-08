@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import {
   createAccountMovementSchema,
   type CreateAccountMovementInput,
@@ -10,7 +10,7 @@ import {
 export async function getAccountMovements(userId: string) {
   if (!userId) return { success: false, error: 'User ID is required' }
   try {
-    const { data, error } = await insforgeAdmin.database
+    const { data, error } = await supabaseAdmin
       .from('account_movements')
       .select('*, from_account:accounts!from_account_id(*), to_account:accounts!to_account_id(*)')
       .eq('user_id', userId)
@@ -33,7 +33,7 @@ export async function createAccountMovement(userId: string, data: CreateAccountM
       return { success: false, error: 'La cuenta origen y destino no pueden ser la misma' }
     }
 
-    const { data: movement, error } = await insforgeAdmin.database
+    const { data: movement, error } = await supabaseAdmin
       .from('account_movements')
       .insert([{ ...validated, user_id: userId }])
       .select()
@@ -43,11 +43,11 @@ export async function createAccountMovement(userId: string, data: CreateAccountM
 
     // Actualizar balances con montos diferenciados por moneda
     await Promise.all([
-      insforgeAdmin.database.rpc('decrement_account_balance', {
+      supabaseAdmin.rpc('decrement_account_balance', {
         account_id: validated.from_account_id,
         amount: validated.from_amount,
       }),
-      insforgeAdmin.database.rpc('increment_account_balance', {
+      supabaseAdmin.rpc('increment_account_balance', {
         account_id: validated.to_account_id,
         amount: validated.to_amount,
       }),
@@ -64,7 +64,7 @@ export async function createAccountMovement(userId: string, data: CreateAccountM
 
 export async function deleteAccountMovement(id: string, userId: string) {
   try {
-    const { data: movement, error: fetchError } = await insforgeAdmin.database
+    const { data: movement, error: fetchError } = await supabaseAdmin
       .from('account_movements')
       .select('*')
       .eq('id', id)
@@ -75,7 +75,7 @@ export async function deleteAccountMovement(id: string, userId: string) {
       return { success: false, error: 'Movimiento no encontrado' }
     }
 
-    const { error } = await insforgeAdmin.database
+    const { error } = await supabaseAdmin
       .from('account_movements')
       .delete()
       .eq('id', id)
@@ -85,11 +85,11 @@ export async function deleteAccountMovement(id: string, userId: string) {
 
     // Revertir balances con montos diferenciados por moneda
     await Promise.all([
-      insforgeAdmin.database.rpc('increment_account_balance', {
+      supabaseAdmin.rpc('increment_account_balance', {
         account_id: movement.from_account_id,
         amount: movement.from_amount,
       }),
-      insforgeAdmin.database.rpc('decrement_account_balance', {
+      supabaseAdmin.rpc('decrement_account_balance', {
         account_id: movement.to_account_id,
         amount: movement.to_amount,
       }),

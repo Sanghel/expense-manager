@@ -1,7 +1,7 @@
 'use server'
 
 import { endOfMonth, parseISO, startOfMonth, subMonths } from 'date-fns'
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import { getAllRatePairs } from '@/lib/actions/exchangeRates.actions'
 import { getBudgets } from '@/lib/actions/budgets.actions'
 import { buildConverter, type RateRow } from '@/lib/utils/currency-converter'
@@ -117,24 +117,24 @@ export async function getAnalysisDataset(
 
     const [userRes, txRes, categoriesRes, accountsRes, remindersRes, goalsRes, ratePairs, budgetsResult] =
       await Promise.all([
-        insforgeAdmin.database.from('users').select('preferred_currency').eq('id', userId).single(),
-        insforgeAdmin.database
+        supabaseAdmin.from('users').select('preferred_currency').eq('id', userId).single(),
+        supabaseAdmin
           .from('transactions')
           .select('amount, currency, type, category_id, description, date')
           .eq('user_id', userId)
           .gte('date', getLocalDateString(trendStart))
           .lte('date', getLocalDateString(monthEnd)),
-        insforgeAdmin.database.from('categories').select('id, name, icon'),
-        insforgeAdmin.database
+        supabaseAdmin.from('categories').select('id, name, icon'),
+        supabaseAdmin
           .from('accounts')
           .select('balance, currency, is_active')
           .eq('user_id', userId),
-        insforgeAdmin.database
+        supabaseAdmin
           .from('reminders')
           .select('description, category_id')
           .eq('user_id', userId)
           .eq('is_active', true),
-        insforgeAdmin.database
+        supabaseAdmin
           .from('savings_goals')
           .select('*')
           .eq('user_id', userId)

@@ -1,4 +1,4 @@
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import { toNumber } from '@/lib/utils/numbers'
 
 export type ConversionResult =
@@ -14,7 +14,7 @@ export async function getExchangeRate(
 ): Promise<number | null> {
   if (from === to) return 1
 
-  const { data, error } = await insforgeAdmin.database
+  const { data, error } = await supabaseAdmin
     .from('exchange_rates')
     .select('rate')
     .eq('from_currency', from)

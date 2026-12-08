@@ -1,7 +1,7 @@
 import { cache } from 'react'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import type { User } from '@/types/database.types'
 
 export async function getCurrentUser() {
@@ -23,7 +23,7 @@ export const getCurrentDbUser = cache(async (): Promise<User | null> => {
   const sessionUser = await getCurrentUser()
   if (!sessionUser?.email) return null
 
-  const { data } = await insforgeAdmin.database
+  const { data } = await supabaseAdmin
     .from('users')
     .select('*')
     .eq('email', sessionUser.email)

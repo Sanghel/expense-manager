@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import {
   createCategoryGroupSchema,
   updateCategoryGroupSchema,
@@ -34,7 +34,7 @@ export async function getCategoryGroups(userId: string) {
     return { success: false, error: 'Falta el identificador de usuario' }
   }
   try {
-    const { data: groups, error } = await insforgeAdmin.database
+    const { data: groups, error } = await supabaseAdmin
       .from('category_groups')
       .select()
       .eq('user_id', userId)
@@ -47,7 +47,7 @@ export async function getCategoryGroups(userId: string) {
 
     // Two explicit queries rather than a two-hop embed: the join table has no
     // FK alias the SDK can resolve from `category_groups` in one call.
-    const { data: members, error: membersError } = await insforgeAdmin.database
+    const { data: members, error: membersError } = await supabaseAdmin
       .from('category_group_members')
       .select('group_id, category_id')
       .in(
@@ -87,7 +87,7 @@ export async function createCategoryGroup(
   try {
     const validated = createCategoryGroupSchema.parse(data)
 
-    const { data: group, error } = await insforgeAdmin.database
+    const { data: group, error } = await supabaseAdmin
       .from('category_groups')
       .insert([{ ...validated, user_id: userId }])
       .select()
@@ -120,7 +120,7 @@ export async function updateCategoryGroup(
   try {
     const validated = updateCategoryGroupSchema.parse(data)
 
-    const { data: group, error } = await insforgeAdmin.database
+    const { data: group, error } = await supabaseAdmin
       .from('category_groups')
       .update(validated)
       .eq('id', id)
@@ -148,7 +148,7 @@ export async function setGroupMembers(userId: string, groupId: string, categoryI
     const { category_ids } = setGroupMembersSchema.parse({ category_ids: categoryIds })
 
     // Ownership is enforced here: the join table has no user_id of its own.
-    const { data: group, error: groupError } = await insforgeAdmin.database
+    const { data: group, error: groupError } = await supabaseAdmin
       .from('category_groups')
       .select('id')
       .eq('id', groupId)
@@ -158,7 +158,7 @@ export async function setGroupMembers(userId: string, groupId: string, categoryI
     if (groupError) throw groupError
     if (!group) return { success: false, error: 'Grupo no encontrado' }
 
-    const { error: deleteError } = await insforgeAdmin.database
+    const { error: deleteError } = await supabaseAdmin
       .from('category_group_members')
       .delete()
       .eq('group_id', groupId)
@@ -166,7 +166,7 @@ export async function setGroupMembers(userId: string, groupId: string, categoryI
     if (deleteError) throw deleteError
 
     if (category_ids.length > 0) {
-      const { error: insertError } = await insforgeAdmin.database
+      const { error: insertError } = await supabaseAdmin
         .from('category_group_members')
         .insert(category_ids.map((category_id) => ({ group_id: groupId, category_id })))
 
@@ -188,7 +188,7 @@ export async function deleteCategoryGroup(userId: string, id: string) {
   }
   try {
     // Mirrors deleteCategory's guard: refuse while something still points here.
-    const { data: budgets, error: budgetError } = await insforgeAdmin.database
+    const { data: budgets, error: budgetError } = await supabaseAdmin
       .from('budgets')
       .select('id')
       .eq('user_id', userId)
@@ -203,7 +203,7 @@ export async function deleteCategoryGroup(userId: string, id: string) {
       }
     }
 
-    const { error } = await insforgeAdmin.database
+    const { error } = await supabaseAdmin
       .from('category_groups')
       .delete()
       .eq('id', id)

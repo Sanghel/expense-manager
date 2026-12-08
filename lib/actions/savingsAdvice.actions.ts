@@ -3,7 +3,7 @@
 import Anthropic from '@anthropic-ai/sdk'
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod'
 import { revalidatePath } from 'next/cache'
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import { getAllRatePairs } from '@/lib/actions/exchangeRates.actions'
 import { getCategoryGroups } from '@/lib/actions/categoryGroups.actions'
 import { savingsAdvicePayloadSchema } from '@/lib/validations/savingsAdvice'
@@ -131,7 +131,7 @@ export async function buildSpendingSummary(
   const since = `${shiftPeriod(period, -(AVG_WINDOW_MONTHS - 1))}-01`
 
   // Resolve preferred currency
-  const { data: user } = await insforgeAdmin.database
+  const { data: user } = await supabaseAdmin
     .from('users')
     .select('preferred_currency')
     .eq('id', userId)
@@ -140,13 +140,13 @@ export async function buildSpendingSummary(
 
   // Load the data we need in parallel
   const [txRes, catRes, budgetRes, goalRes, ratePairs, groupsResult] = await Promise.all([
-    insforgeAdmin.database
+    supabaseAdmin
       .from('transactions')
       .select('amount, currency, type, category_id, date')
       .eq('user_id', userId)
       .gte('date', since),
-    insforgeAdmin.database.from('categories').select('id, name, type'),
-    insforgeAdmin.database
+    supabaseAdmin.from('categories').select('id, name, type'),
+    supabaseAdmin
       .from('budgets')
       .select('category_id, amount, currency')
       .eq('user_id', userId)
@@ -154,7 +154,7 @@ export async function buildSpendingSummary(
       // and percentage budgets have neither, so they are excluded here.
       .eq('scope', 'category')
       .eq('amount_type', 'fixed'),
-    insforgeAdmin.database
+    supabaseAdmin
       .from('savings_goals')
       .select('name, target_amount, current_amount, currency, deadline, is_completed')
       .eq('user_id', userId),
@@ -486,7 +486,7 @@ export async function generateSavingsAdvice(
 
     // Update in place when a row exists. The previous delete-then-insert left
     // the user with nothing at all if the insert failed.
-    const { data: existing, error: existingError } = await insforgeAdmin.database
+    const { data: existing, error: existingError } = await supabaseAdmin
       .from('ai_savings_advice')
       .select('id')
       .eq('user_id', userId)
@@ -496,11 +496,11 @@ export async function generateSavingsAdvice(
     if (existingError) throw existingError
 
     const { error: writeError } = existing
-      ? await insforgeAdmin.database
+      ? await supabaseAdmin
           .from('ai_savings_advice')
           .update({ ...row, generated_at: new Date().toISOString() })
           .eq('id', existing.id)
-      : await insforgeAdmin.database.from('ai_savings_advice').insert(row)
+      : await supabaseAdmin.from('ai_savings_advice').insert(row)
 
     if (writeError) throw writeError
 
@@ -551,7 +551,7 @@ export async function dismissSuggestion(
   if (!key) return { success: false, error: 'Suggestion key is required' }
 
   try {
-    const { data, error } = await insforgeAdmin.database
+    const { data, error } = await supabaseAdmin
       .from('ai_savings_advice')
       .select('*')
       .eq('user_id', userId)
@@ -572,7 +572,7 @@ export async function dismissSuggestion(
             ? { group_suggestions: (row.group_suggestions ?? []).filter((s) => s.name !== key) }
             : { category_suggestions: (row.category_suggestions ?? []).filter((s) => s.title !== key) }
 
-    const { error: updateError } = await insforgeAdmin.database
+    const { error: updateError } = await supabaseAdmin
       .from('ai_savings_advice')
       .update(patch)
       .eq('user_id', userId)
@@ -595,7 +595,7 @@ export async function getSavingsAdvice(
 ): Promise<{ success: boolean; data?: AiSavingsAdvice | null; error?: string }> {
   if (!userId) return { success: false, error: 'User ID is required' }
   try {
-    const { data, error } = await insforgeAdmin.database
+    const { data, error } = await supabaseAdmin
       .from('ai_savings_advice')
       .select('*')
       .eq('user_id', userId)

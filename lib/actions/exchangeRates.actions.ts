@@ -1,6 +1,6 @@
 'use server'
 
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import type { Currency } from '@/types/database.types'
 
 export async function updateExchangeRates() {
@@ -31,7 +31,7 @@ export async function updateExchangeRates() {
       { from_currency: 'COP', to_currency: 'VES', rate: usdVes / usdCop, date: today },
     ]
 
-    const { error: deleteError } = await insforgeAdmin.database
+    const { error: deleteError } = await supabaseAdmin
       .from('exchange_rates')
       .delete()
       .eq('date', today)
@@ -41,7 +41,7 @@ export async function updateExchangeRates() {
       return { success: false, error: 'Error al limpiar tasas del día' }
     }
 
-    const { error: insertError } = await insforgeAdmin.database
+    const { error: insertError } = await supabaseAdmin
       .from('exchange_rates')
       .insert(rates)
 
@@ -60,7 +60,7 @@ export async function updateExchangeRates() {
 
 export async function getLatestRates() {
   try {
-    const { data, error } = await insforgeAdmin.database
+    const { data, error } = await supabaseAdmin
       .from('exchange_rates')
       .select('*')
       .order('date', { ascending: false })
@@ -87,7 +87,7 @@ export async function getAllRatePairs() {
 
     const results = await Promise.all(
       pairs.map(({ from, to }) =>
-        insforgeAdmin.database
+        supabaseAdmin
           .from('exchange_rates')
           .select('*')
           .eq('from_currency', from)
@@ -122,7 +122,7 @@ export async function convertCurrency(
   if (from === to) return amount
 
   try {
-    const { data, error } = await insforgeAdmin.database
+    const { data, error } = await supabaseAdmin
       .from('exchange_rates')
       .select('rate')
       .eq('from_currency', from)

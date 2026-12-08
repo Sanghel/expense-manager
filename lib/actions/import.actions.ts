@@ -1,6 +1,6 @@
 'use server'
 
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import { createTransactionSchema } from '@/lib/validations/transaction'
 import { importRowSchema } from '@/lib/validations/transaction'
 import { applyBalanceDelta } from '@/lib/utils/balance-updater'
@@ -78,13 +78,13 @@ export async function resolveImportRows(
   rawRows: ParsedImportRow[]
 ): Promise<ResolvedImportRow[]> {
   // Fetch user's categories (predefined + custom)
-  const { data: categories } = await insforgeAdmin.database
+  const { data: categories } = await supabaseAdmin
     .from('categories')
     .select('id, name, type')
     .or(`user_id.eq.${userId},user_id.is.null`)
 
   // Fetch user's accounts
-  const { data: accounts } = await insforgeAdmin.database
+  const { data: accounts } = await supabaseAdmin
     .from('accounts')
     .select('id, name')
     .eq('user_id', userId)
@@ -200,7 +200,7 @@ export async function bulkImportTransactions(
 
     const toInsert = validated.map((r) => ({ ...r, user_id: userId, source: 'import' as const }))
 
-    const { error } = await insforgeAdmin.database.from('transactions').insert(toInsert)
+    const { error } = await supabaseAdmin.from('transactions').insert(toInsert)
     if (error) throw error
 
     // Update account balances sequentially to avoid race conditions on same account

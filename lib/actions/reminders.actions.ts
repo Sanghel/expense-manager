@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import { reminderSchema, type ReminderFormData } from '@/lib/validations/reminder'
 import { getTransactionsBetween } from '@/lib/actions/transactions.actions'
 import {
@@ -13,7 +13,7 @@ import { appToday, getLocalDateString, shiftDays } from '@/lib/utils/dates'
 import type { ReminderWithCategory } from '@/types/database.types'
 
 export async function getReminders(userId: string) {
-  const { data, error } = await insforgeAdmin.database
+  const { data, error } = await supabaseAdmin
     .from('reminders')
     .select('*, category:categories(*)')
     .eq('user_id', userId)
@@ -33,7 +33,7 @@ export async function createReminder(userId: string, input: ReminderFormData) {
   const parsed = reminderSchema.safeParse(input)
   if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
 
-  const { data, error } = await insforgeAdmin.database
+  const { data, error } = await supabaseAdmin
     .from('reminders')
     .insert({ ...parsed.data, user_id: userId })
     .select()
@@ -50,7 +50,7 @@ export async function updateReminder(userId: string, id: string, input: Reminder
   const parsed = reminderSchema.safeParse(input)
   if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
 
-  const { data, error } = await insforgeAdmin.database
+  const { data, error } = await supabaseAdmin
     .from('reminders')
     .update(parsed.data)
     .eq('id', id)
@@ -66,7 +66,7 @@ export async function updateReminder(userId: string, id: string, input: Reminder
 }
 
 export async function deleteReminder(userId: string, id: string) {
-  const { error } = await insforgeAdmin.database
+  const { error } = await supabaseAdmin
     .from('reminders')
     .delete()
     .eq('id', id)
@@ -98,7 +98,7 @@ export async function getReminderNotifications(
     const [remindersResult, txResult, dismissalsResult] = await Promise.all([
       getReminders(userId),
       getTransactionsBetween(userId, from, to),
-      insforgeAdmin.database
+      supabaseAdmin
         .from('reminder_dismissals')
         .select('reminder_id, occurrence_date, snoozed_until')
         .eq('user_id', userId)
@@ -142,7 +142,7 @@ export async function dismissReminderOccurrence(
 ) {
   if (!userId) return { success: false, error: 'Falta el identificador de usuario' }
 
-  const { error } = await insforgeAdmin.database
+  const { error } = await supabaseAdmin
     .from('reminder_dismissals')
     .upsert(
       {
@@ -169,7 +169,7 @@ export async function snoozeReminderOccurrence(
 ) {
   if (!userId) return { success: false, error: 'Falta el identificador de usuario' }
 
-  const { error } = await insforgeAdmin.database
+  const { error } = await supabaseAdmin
     .from('reminder_dismissals')
     .upsert(
       {
@@ -190,7 +190,7 @@ export async function snoozeReminderOccurrence(
 export async function toggleReminderActive(userId: string, id: string, isActive: boolean) {
   if (!userId) return { success: false, error: 'Falta el identificador de usuario' }
 
-  const { data, error } = await insforgeAdmin.database
+  const { data, error } = await supabaseAdmin
     .from('reminders')
     .update({ is_active: isActive })
     .eq('id', id)

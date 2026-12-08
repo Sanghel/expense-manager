@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import {
   parseGmailForUser,
   commitParsedTransactions,
@@ -38,7 +38,7 @@ export interface SyncGmailSuccess {
  * the action is reachable directly, so it has to check for itself.
  */
 async function gmailSyncEnabled(userId: string): Promise<boolean> {
-  const { data } = await insforgeAdmin.database
+  const { data } = await supabaseAdmin
     .from('users')
     .select('gmail_sync_enabled')
     .eq('id', userId)
@@ -118,7 +118,7 @@ export async function disconnectGmail(): Promise<
 > {
   try {
     const userId = await requireUserId()
-    const { error } = await insforgeAdmin.database
+    const { error } = await supabaseAdmin
       .from('users')
       .update({
         gmail_refresh_token: null,
@@ -142,7 +142,7 @@ export async function getGmailStatus(): Promise<{
   lastSyncedAt: string | null
 }> {
   const userId = await requireUserId()
-  const { data } = await insforgeAdmin.database
+  const { data } = await supabaseAdmin
     .from('users')
     .select('gmail_sync_enabled, gmail_refresh_token, gmail_connected_at, gmail_last_synced_at')
     .eq('id', userId)

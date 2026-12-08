@@ -1,4 +1,4 @@
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import { convertAmount } from '@/lib/utils/exchange'
 import { toNumber } from '@/lib/utils/numbers'
 
@@ -14,7 +14,7 @@ export async function applyBalanceDelta(
   transactionCurrency: string,
   direction: 'add' | 'subtract'
 ): Promise<string | null> {
-  const { data: account, error: fetchError } = await insforgeAdmin.database
+  const { data: account, error: fetchError } = await supabaseAdmin
     .from('accounts')
     .select('balance, currency')
     .eq('id', accountId)
@@ -34,7 +34,7 @@ export async function applyBalanceDelta(
     ? toNumber(account.balance) + converted.amount
     : toNumber(account.balance) - converted.amount
 
-  const { error: updateError } = await insforgeAdmin.database
+  const { error: updateError } = await supabaseAdmin
     .from('accounts')
     .update({ balance: newBalance, updated_at: new Date().toISOString() })
     .eq('id', accountId)

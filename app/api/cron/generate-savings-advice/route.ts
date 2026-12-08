@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import { generateSavingsAdvice } from '@/lib/actions/savingsAdvice.actions'
 
 export const dynamic = 'force-dynamic'
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const { data: users, error } = await insforgeAdmin.database
+  const { data: users, error } = await supabaseAdmin
     .from('users')
     .select('id')
 

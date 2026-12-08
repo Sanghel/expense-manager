@@ -129,7 +129,7 @@ Installable, with bottom navigation, card views and an offline screen. Sign-in w
 | Framework | ![Next.js](https://img.shields.io/badge/Next.js_16-000000?style=flat-square&logo=nextdotjs&logoColor=white) App Router, Server Components & Server Actions |
 | UI | ![React](https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB) ![Chakra UI](https://img.shields.io/badge/Chakra_UI_v3-319795?style=flat-square&logo=chakraui&logoColor=white) ![Framer Motion](https://img.shields.io/badge/Framer_Motion-0055FF?style=flat-square&logo=framer&logoColor=white) |
 | Language | ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white) ![Zod](https://img.shields.io/badge/Zod-3E67B1?style=flat-square&logo=zod&logoColor=white) |
-| Data | ![InsForge](https://img.shields.io/badge/InsForge-4F46E5?style=flat-square) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white) with row-level security |
+| Data | ![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=flat-square&logo=supabase&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat-square&logo=postgresql&logoColor=white) with row-level security |
 | Auth | ![NextAuth](https://img.shields.io/badge/NextAuth.js-000000?style=flat-square&logo=auth0&logoColor=white) Google OAuth + Gmail read-only scope |
 | AI | ![Claude](https://img.shields.io/badge/Claude_Haiku_4.5-D97757?style=flat-square&logo=anthropic&logoColor=white) via the Anthropic SDK |
 | Hosting | ![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white) with Cron Jobs and Analytics |
@@ -138,7 +138,7 @@ Installable, with bottom navigation, card views and an offline screen. Sign-in w
 
 ## Quick start
 
-> **Prerequisites:** Node.js 20+, pnpm, an [InsForge](https://insforge.dev) project, a Google OAuth client
+> **Prerequisites:** Node.js 20+, pnpm, a [Supabase](https://supabase.com) project, a Google OAuth client
 > ([Cloud Console](https://console.cloud.google.com)) and an [Anthropic](https://console.anthropic.com) API key.
 
 ```bash
@@ -162,10 +162,9 @@ GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 GMAIL_TOKEN_ENCRYPTION_KEY=         # encrypts stored Gmail refresh tokens (AES-256-GCM)
 
-# InsForge
-NEXT_PUBLIC_INSFORGE_URL=           # https://<project>.us-east.insforge.app
-NEXT_PUBLIC_INSFORGE_ANON_KEY=      # public key (client)
-INSFORGE_API_KEY=                   # private key (server, bypasses RLS)
+# Supabase (server only)
+SUPABASE_URL=                       # https://<project-ref>.supabase.co
+SUPABASE_SECRET_KEY=                # secret / service_role key (bypasses RLS)
 
 # Anthropic (AI chat and savings coach)
 ANTHROPIC_API_KEY=

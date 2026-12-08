@@ -1,12 +1,12 @@
 'use server'
 
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import { applyBalanceDelta } from '@/lib/utils/balance-updater'
 import { loanSchema, type LoanFormData } from '@/lib/validations/loan'
 import { revalidatePath } from 'next/cache'
 
 export async function getLoans(userId: string) {
-  const { data, error } = await insforgeAdmin.database
+  const { data, error } = await supabaseAdmin
     .from('loans')
     .select('*, account:accounts(id, name, currency, icon)')
     .eq('user_id', userId)
@@ -17,7 +17,7 @@ export async function getLoans(userId: string) {
 }
 
 export async function getLoanPayments(userId: string, loanId: string) {
-  const { data, error } = await insforgeAdmin.database
+  const { data, error } = await supabaseAdmin
     .from('loan_payments')
     .select('*')
     .eq('loan_id', loanId)
@@ -29,7 +29,7 @@ export async function getLoanPayments(userId: string, loanId: string) {
 }
 
 export async function deleteLoanPayment(userId: string, paymentId: string) {
-  const { data: payment, error: fetchErr } = await insforgeAdmin.database
+  const { data: payment, error: fetchErr } = await supabaseAdmin
     .from('loan_payments')
     .select('*, loan:loans(*)')
     .eq('id', paymentId)
@@ -53,13 +53,13 @@ export async function deleteLoanPayment(userId: string, paymentId: string) {
 
   // Decrease paid_amount on loan
   const newPaid = Math.max(0, Number(loan.paid_amount) - Number(payment.amount))
-  await insforgeAdmin.database
+  await supabaseAdmin
     .from('loans')
     .update({ paid_amount: newPaid, status: 'active', updated_at: new Date().toISOString() })
     .eq('id', loan.id)
     .eq('user_id', userId)
 
-  const { error } = await insforgeAdmin.database
+  const { error } = await supabaseAdmin
     .from('loan_payments')
     .delete()
     .eq('id', paymentId)
@@ -78,7 +78,7 @@ export async function createLoan(userId: string, input: LoanFormData) {
 
   const { person_name, amount, currency, account_id, type, notes } = parsed.data
 
-  const { data, error } = await insforgeAdmin.database
+  const { data, error } = await supabaseAdmin
     .from('loans')
     .insert({ user_id: userId, person_name, amount, currency, account_id, type, notes })
     .select()
@@ -101,7 +101,7 @@ export async function updateLoan(userId: string, loanId: string, input: LoanForm
   const parsed = loanSchema.safeParse(input)
   if (!parsed.success) return { success: false, error: parsed.error.issues[0].message }
 
-  const { data: old, error: fetchErr } = await insforgeAdmin.database
+  const { data: old, error: fetchErr } = await supabaseAdmin
     .from('loans')
     .select('*')
     .eq('id', loanId)
@@ -128,7 +128,7 @@ export async function updateLoan(userId: string, loanId: string, input: LoanForm
     await applyBalanceDelta(account_id, amount, currency, type === 'lent' ? 'subtract' : 'add')
   }
 
-  const { data, error } = await insforgeAdmin.database
+  const { data, error } = await supabaseAdmin
     .from('loans')
     .update({ person_name, amount, currency, account_id, type, notes, updated_at: new Date().toISOString() })
     .eq('id', loanId)
@@ -145,7 +145,7 @@ export async function updateLoan(userId: string, loanId: string, input: LoanForm
 }
 
 export async function deleteLoan(userId: string, loanId: string) {
-  const { data: loan, error: fetchErr } = await insforgeAdmin.database
+  const { data: loan, error: fetchErr } = await supabaseAdmin
     .from('loans')
     .select('*')
     .eq('id', loanId)
@@ -164,7 +164,7 @@ export async function deleteLoan(userId: string, loanId: string) {
     )
   }
 
-  const { error } = await insforgeAdmin.database
+  const { error } = await supabaseAdmin
     .from('loans')
     .delete()
     .eq('id', loanId)
@@ -185,7 +185,7 @@ export async function addLoanPayment(
   paymentDate?: string,
   paymentNotes?: string
 ) {
-  const { data: loan, error: fetchErr } = await insforgeAdmin.database
+  const { data: loan, error: fetchErr } = await supabaseAdmin
     .from('loans')
     .select('*')
     .eq('id', loanId)
@@ -210,7 +210,7 @@ export async function addLoanPayment(
   }
 
   // Insert payment record
-  await insforgeAdmin.database
+  await supabaseAdmin
     .from('loan_payments')
     .insert({
       loan_id: loanId,
@@ -223,7 +223,7 @@ export async function addLoanPayment(
 
   const isSettled = newPaid >= loanAmount
 
-  const { error } = await insforgeAdmin.database
+  const { error } = await supabaseAdmin
     .from('loans')
     .update({
       paid_amount: isSettled ? loanAmount : newPaid,
@@ -243,7 +243,7 @@ export async function addLoanPayment(
 }
 
 export async function settleLoan(userId: string, loanId: string) {
-  const { data: loan, error: fetchErr } = await insforgeAdmin.database
+  const { data: loan, error: fetchErr } = await supabaseAdmin
     .from('loans')
     .select('*')
     .eq('id', loanId)
@@ -268,7 +268,7 @@ export async function settleLoan(userId: string, loanId: string) {
 
   // Insert final payment record for the remaining amount
   if (remaining > 0) {
-    await insforgeAdmin.database
+    await supabaseAdmin
       .from('loan_payments')
       .insert({
         loan_id: loanId,
@@ -280,7 +280,7 @@ export async function settleLoan(userId: string, loanId: string) {
       })
   }
 
-  const { error } = await insforgeAdmin.database
+  const { error } = await supabaseAdmin
     .from('loans')
     .update({
       paid_amount: Number(loan.amount),

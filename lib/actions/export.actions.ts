@@ -1,6 +1,6 @@
 'use server'
 
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import type { TransactionWithCategory } from '@/types/database.types'
 
 interface ExportFilters {
@@ -17,7 +17,7 @@ export async function exportTransactions(
     return { success: false, error: 'User ID is required' }
   }
   try {
-    let query = insforgeAdmin.database
+    let query = supabaseAdmin
       .from('transactions')
       .select('*, category:categories(*)')
       .eq('user_id', userId)

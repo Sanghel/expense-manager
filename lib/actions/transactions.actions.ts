@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import { applyBalanceDelta } from '@/lib/utils/balance-updater'
 import {
   createTransactionSchema,
@@ -19,7 +19,7 @@ export async function createTransaction(
   try {
     const validated = createTransactionSchema.parse(data)
 
-    const { data: transaction, error } = await insforgeAdmin.database
+    const { data: transaction, error } = await supabaseAdmin
       .from('transactions')
       .insert([{ ...validated, user_id: userId, source }])
       .select()
@@ -49,7 +49,7 @@ export async function createTransaction(
 export async function getTransactionsByDate(userId: string, date: string) {
   if (!userId) return { success: false, error: 'User ID is required' }
   try {
-    const { data, error } = await insforgeAdmin.database
+    const { data, error } = await supabaseAdmin
       .from('transactions')
       .select('id, description, category_id, date')
       .eq('user_id', userId)
@@ -67,7 +67,7 @@ export async function getTransactionsByDate(userId: string, date: string) {
 export async function getTransactionsBetween(userId: string, from: string, to: string) {
   if (!userId) return { success: false, error: 'User ID is required' }
   try {
-    const { data, error } = await insforgeAdmin.database
+    const { data, error } = await supabaseAdmin
       .from('transactions')
       .select('id, description, category_id, date')
       .eq('user_id', userId)
@@ -88,7 +88,7 @@ export async function getTransactions(userId: string, limit = 50) {
     return { success: false, error: 'User ID is required' }
   }
   try {
-    const { data, error } = await insforgeAdmin.database
+    const { data, error } = await supabaseAdmin
       .from('transactions')
       .select('*, category:categories(*)')
       .eq('user_id', userId)
@@ -110,7 +110,7 @@ export async function updateTransaction(
   data: UpdateTransactionInput
 ) {
   try {
-    const { data: oldTx, error: fetchError } = await insforgeAdmin.database
+    const { data: oldTx, error: fetchError } = await supabaseAdmin
       .from('transactions')
       .select('account_id, type, amount, currency')
       .eq('id', id)
@@ -121,7 +121,7 @@ export async function updateTransaction(
 
     const validated = updateTransactionSchema.parse(data)
 
-    const { data: transaction, error } = await insforgeAdmin.database
+    const { data: transaction, error } = await supabaseAdmin
       .from('transactions')
       .update(validated)
       .eq('id', id)
@@ -157,14 +157,14 @@ export async function updateTransaction(
 
 export async function deleteTransaction(id: string, userId: string) {
   try {
-    const { data: tx } = await insforgeAdmin.database
+    const { data: tx } = await supabaseAdmin
       .from('transactions')
       .select('account_id, type, amount, currency')
       .eq('id', id)
       .eq('user_id', userId)
       .single()
 
-    const { error } = await insforgeAdmin.database
+    const { error } = await supabaseAdmin
       .from('transactions')
       .delete()
       .eq('id', id)

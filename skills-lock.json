@@ -16,26 +16,6 @@
       "sourceType": "github",
       "computedHash": "063a0e6448123cd359ad0044cc46b0e490cc7964d45ef4bb9fd842bd2ffbca67"
     },
-    "insforge": {
-      "source": "insforge/agent-skills",
-      "sourceType": "github",
-      "computedHash": "f8b94c0722ae6eba0b2fa83dbdaf2cef06dd59474c0630061f240c248b4d10c5"
-    },
-    "insforge-cli": {
-      "source": "insforge/agent-skills",
-      "sourceType": "github",
-      "computedHash": "9eefd32f8ed7195969d5fac788baa7ef99b452892e5ea9b00eb65e08a3ebece6"
-    },
-    "insforge-debug": {
-      "source": "insforge/agent-skills",
-      "sourceType": "github",
-      "computedHash": "f1f20f82cba657771767c563480f07efd3ab633566ccdcfccebce26039bbfce2"
-    },
-    "insforge-integrations": {
-      "source": "insforge/agent-skills",
-      "sourceType": "github",
-      "computedHash": "421b6eb1091930a437c223aae1d6547f3ee4d2e5cfef45e41a3e2b32a2c27f7e"
-    },
     "next-best-practices": {
       "source": "vercel-labs/next-skills",
       "sourceType": "github",

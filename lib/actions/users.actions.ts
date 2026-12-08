@@ -1,11 +1,11 @@
 'use server'
 
-import { insforgeAdmin } from '@/lib/insforge-admin'
+import { supabaseAdmin } from '@/lib/supabase-admin'
 import type { Currency, ThemePreference, User } from '@/types/database.types'
 
 export async function getUserProfile(userId: string) {
   try {
-    const { data, error } = await insforgeAdmin.database
+    const { data, error } = await supabaseAdmin
       .from('users')
       .select('*')
       .eq('id', userId)
@@ -20,7 +20,7 @@ export async function getUserProfile(userId: string) {
 
 export async function updatePreferredCurrency(userId: string, currency: Currency) {
   try {
-    const { error } = await insforgeAdmin.database
+    const { error } = await supabaseAdmin
       .from('users')
       .update({ preferred_currency: currency })
       .eq('id', userId)
@@ -34,7 +34,7 @@ export async function updatePreferredCurrency(userId: string, currency: Currency
 
 export async function updateTheme(userId: string, theme: ThemePreference) {
   try {
-    const { error } = await insforgeAdmin.database
+    const { error } = await supabaseAdmin
       .from('users')
       .update({ theme })
       .eq('id', userId)
